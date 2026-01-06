@@ -123,7 +123,9 @@ export default function App() {
   };
 
   const handleReady = () => {
-    gameSocket.setPlayerReady(true);
+    const currentPlayer = players.find(p => p.id === currentPlayerId);
+    const newReadyState = !currentPlayer?.isReady;
+    gameSocket.setPlayerReady(newReadyState);
   };
 
   const handleStartGame = () => {

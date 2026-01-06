@@ -2,3 +2,20 @@
 @source '../**/*.{js,ts,jsx,tsx}';
 
 @import 'tw-animate-css';
+
+@theme {
+  /* Game UI Colors */
+  --color-sky-mobile: #87CEEB;
+  --color-cream-light: #F5E8DA;
+  --color-cream-dark: #D8C9B5;
+  --color-game-green: #7ED321;
+  --color-game-green-dark: #2d5016;
+  --color-game-blue: #4FC3F7;
+  --color-game-blue-dark: #0277BD;
+  --color-game-blue-light: #81C4E8;
+  --color-game-blue-border: #2C5F8D;
+  --color-game-orange: #FF9F5A;
+  --color-game-yellow: #FFD952;
+  --color-game-brown: #8B4513;
+  --color-game-brown-dark: #654321;
+}
