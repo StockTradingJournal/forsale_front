@@ -9,7 +9,7 @@ class GameSocketService {
       return this.socket;
     }
 
-    this.socket = io('https://forsalebackend-production.up.railway.app:8080', {
+    this.socket = io('https://forsalebackend-production.up.railway.app', {
       transports: ['polling', 'websocket'],
       upgrade: true,
       rememberUpgrade: false,
