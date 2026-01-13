@@ -9,7 +9,7 @@ class GameSocketService {
       return this.socket;
     }
 
-    this.socket = io('http://localhost:8000', {
+    this.socket = io('https://forsale-backend.vercel.app:8000', {
       transports: ['polling', 'websocket'],
       upgrade: true,
       rememberUpgrade: false,
