@@ -1,17 +1,12 @@
-import { useState } from 'react';
-import { Menu, Settings, CheckCircle2, Crown } from 'lucide-react';
-import { Button } from './ui/button';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from './ui/alert-dialog';
+import { useEffect, useState, useRef } from 'react';
+import { Menu, Settings, Crown, CheckCircle2, Users, Send } from 'lucide-react';
+import { GameButton } from './ui/game-button';
+import { GameIconButton } from './ui/game-icon-button';
+import { GameCard } from './ui/game-card';
+import { gameSocket } from '../../lib/gameSocket';
+import p1Avatar from './image/player/p1.svg';
+import p2Avatar from './image/player/p2.svg';
+import p3Avatar from './image/player/p3.svg';
 
 interface Player {
   id: string;
@@ -30,173 +25,269 @@ interface LobbyScreenProps {
   onLeaveRoom: () => void;
 }
 
-export function LobbyScreen({ roomCode, players, currentPlayerId, onReady, onStartGame, onLeaveRoom }: LobbyScreenProps) {
-  const [chatMessages] = useState([
-    { player: '유저A', message: '안녕하세요!' },
-    { player: '유저C', message: '준비 완료!' },
-    { player: '유저D', message: '같이 하세요!' }
-  ]);
+const avatarImages = [p1Avatar, p2Avatar, p3Avatar];
 
+interface ChatMessage {
+  playerId: string;
+  nickname: string;
+  message: string;
+  timestamp: number;
+}
+
+export function LobbyScreen({ 
+  roomCode, 
+  players, 
+  currentPlayerId,
+  onReady,
+  onStartGame, 
+  onLeaveRoom 
+}: LobbyScreenProps) {
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [chatInput, setChatInput] = useState('');
+  const chatEndRef = useRef<HTMLDivElement>(null);
+  
   const currentPlayer = players.find(p => p.id === currentPlayerId);
   const maxPlayers = 6;
-  const emptySlots = maxPlayers - players.length;
+  const emptySlots = Math.max(0, maxPlayers - players.length);
+  const allReady = players.filter(p => !p.isHost).every(p => p.isReady);
+  const canStart = currentPlayer?.isHost && players.length >= 3 && allReady;
+
+  // 채팅 메시지 수신 리스너
+  useEffect(() => {
+    const handleChatMessage = (data: ChatMessage) => {
+      console.log('📥 Received chat message:', data);
+      setChatMessages(prev => [...prev, data]);
+    };
+
+    gameSocket.onChatMessage(handleChatMessage);
+
+    return () => {
+      gameSocket.offChatMessage(handleChatMessage);
+    };
+  }, []);
+
+  // 채팅 메시지가 추가될 때마다 자동 스크롤
+  useEffect(() => {
+    if (chatEndRef.current) {
+      chatEndRef.current.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [chatMessages]);
+
+  // 채팅 메시지 전송
+  const handleSendMessage = () => {
+    if (chatInput.trim()) {
+      gameSocket.sendChatMessage(chatInput.trim());
+      setChatInput('');
+    }
+  };
+
+  // Enter 키로 전송
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSendMessage();
+    }
+  };
 
   return (
-    <div className="min-h-screen bg-sky-400 relative overflow-hidden">
-      {/* Background pattern */}
-      <div className="absolute inset-0 opacity-10">
-        <div className="absolute top-10 left-10 text-6xl">🏠</div>
-        <div className="absolute top-32 right-16 text-5xl">💰</div>
-        <div className="absolute bottom-40 left-20 text-5xl">🏡</div>
+    <div className="min-h-screen bg-[#5FB3D1] flex items-center justify-center p-4 relative overflow-hidden">
+      {/* Background Pattern */}
+      <div className="absolute inset-0 opacity-[0.08] pointer-events-none select-none">
+        <div className="absolute top-[5%] left-[5%] text-5xl">🏠</div>
+        <div className="absolute top-[15%] right-[10%] text-4xl">💰</div>
+        <div className="absolute top-[25%] left-[15%] text-4xl">🏡</div>
+        <div className="absolute top-[35%] right-[5%] text-5xl">💼</div>
+        <div className="absolute top-[45%] left-[8%] text-4xl">💵</div>
+        <div className="absolute top-[55%] right-[15%] text-5xl">🏠</div>
+        <div className="absolute top-[65%] left-[20%] text-4xl">💰</div>
+        <div className="absolute top-[75%] right-[8%] text-4xl">🏘️</div>
       </div>
 
-      {/* Header */}
-      <div className="relative z-10 p-4">
+      {/* Main Container */}
+      <div className="w-full max-w-[390px] relative z-10">
+        {/* Header */}
         <div className="flex items-center justify-between mb-4">
-          <button className="w-12 h-12 bg-sky-500 rounded-2xl border-3 border-sky-700 flex items-center justify-center shadow-md">
-            <Menu className="w-6 h-6 text-white" />
-          </button>
+          <GameIconButton 
+            size="md"
+            icon={<Menu className="w-6 h-6 text-white" />}
+          />
           
-          <div className="flex-1 mx-4 bg-gray-700 rounded-2xl px-6 py-3 border-3 border-gray-900">
-            <span className="text-white font-black">게임 대기실 - 방 번호: {roomCode}</span>
+          <div className="flex-1 mx-3 bg-[#3a4556] rounded-2xl px-4 py-3 border-[3px] border-[#1a2332] shadow-md flex items-center justify-center">
+            <span className="text-white font-black text-sm text-center">게임 대기실 - 방 번호: {roomCode}</span>
           </div>
           
-          <button className="w-12 h-12 bg-sky-500 rounded-2xl border-3 border-sky-700 flex items-center justify-center shadow-md">
-            <Settings className="w-6 h-6 text-white" />
-          </button>
+          <GameIconButton 
+            size="md"
+            icon={<Settings className="w-6 h-6 text-white" />}
+          />
         </div>
 
         {/* Room Info */}
-        <div className="bg-gray-600 rounded-2xl px-6 py-2 inline-block border-3 border-gray-800 mb-6">
-          <span className="text-white font-black">모드: 일반 게임 | 인원: {players.length}/{maxPlayers}</span>
+        <div className="flex justify-center mb-6">
+          <div className="bg-[#3a4556] rounded-2xl px-6 py-2 border-[3px] border-[#1a2332] shadow-md">
+            <span className="text-white font-black text-sm">
+              모드: 일반게임 | 인원: {players.length}/{maxPlayers}
+            </span>
+          </div>
         </div>
 
         {/* Players Grid */}
         <div className="grid grid-cols-3 gap-4 mb-6">
-          {players.map((player) => (
-            <div key={player.id} className="flex flex-col items-center">
-              <div className="relative">
-                <div className="w-24 h-24 bg-sky-300 rounded-full border-4 border-white shadow-lg flex items-center justify-center text-4xl">
-                  {player.avatar}
+          {players.map((player, index) => {
+            const avatarSrc = avatarImages[index % avatarImages.length];
+            const isMe = player.id === currentPlayerId;
+            return (
+              <div key={player.id} className="flex flex-col items-center">
+                <div className="relative mb-2">
+                  {/* Avatar Circle */}
+                  <div className={`w-24 h-24 bg-[#5FB3D1] rounded-full border-[5px] shadow-lg flex items-center justify-center overflow-hidden ${
+                    isMe ? 'border-yellow-400 ring-4 ring-yellow-300' : 'border-white'
+                  }`}>
+                    <img 
+                      src={avatarSrc} 
+                      alt={player.nickname}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  
+                  {/* Crown for Host */}
+                  {player.isHost && (
+                    <div className="absolute -top-2 -left-2 z-10">
+                      <div className="bg-yellow-400 rounded-full p-1.5 border-2 border-yellow-500 shadow-lg">
+                        <Crown className="w-6 h-6 text-yellow-700 fill-yellow-400" />
+                      </div>
+                    </div>
+                  )}
+                  
+                  {/* "나" Badge for Current Player */}
+                  {isMe && (
+                    <div className="absolute -top-2 -right-2 z-10">
+                      <div className="bg-blue-500 rounded-full px-2 py-0.5 border-2 border-blue-600 shadow-lg">
+                        <span className="text-white font-black text-xs">나</span>
+                      </div>
+                    </div>
+                  )}
+                  
+                  {/* Ready Check */}
+                  {(player.isReady || player.isHost) && (
+                    <div className="absolute -bottom-1 -right-1 z-10">
+                      <div className="bg-green-500 rounded-full p-1 border-[3px] border-white shadow-lg">
+                        <CheckCircle2 className="w-5 h-5 text-white fill-green-500" />
+                      </div>
+                    </div>
+                  )}
                 </div>
-                {player.isHost && (
-                  <div className="absolute -top-2 -left-2">
-                    <Crown className="w-8 h-8 text-yellow-400 drop-shadow-lg" />
-                  </div>
-                )}
-                {player.isReady && (
-                  <div className="absolute -bottom-1 -right-1 bg-green-500 rounded-full p-1 border-2 border-white">
-                    <CheckCircle2 className="w-6 h-6 text-white" />
-                  </div>
-                )}
+                
+                {/* Name Label */}
+                <div className={`rounded-full px-4 py-1 border-[3px] shadow-sm ${
+                  isMe ? 'bg-blue-500 border-blue-700' : 'bg-[#3a4556] border-[#1a2332]'
+                }`}>
+                  <span className="text-white font-black text-xs">{player.nickname}</span>
+                </div>
               </div>
-              <div className="mt-2 bg-gray-600 rounded-full px-4 py-1 border-2 border-gray-800">
-                <span className="text-white font-black">{player.nickname}</span>
-              </div>
-            </div>
-          ))}
+            );
+          })}
           
-          {/* Empty slots */}
+          {/* Empty Slots */}
           {Array.from({ length: emptySlots }).map((_, index) => (
             <div key={`empty-${index}`} className="flex flex-col items-center">
-              <div className="w-24 h-24 border-4 border-dashed border-white/50 rounded-full flex items-center justify-center">
-                <div className="text-white/50 text-5xl">+</div>
+              <div className="w-24 h-24 border-[4px] border-dashed border-white/40 rounded-full flex items-center justify-center mb-2">
+                <Users className="w-12 h-12 text-white/30" />
               </div>
-              <div className="mt-2 bg-gray-500/50 rounded-full px-4 py-1 border-2 border-gray-700/50">
-                <span className="text-white/50 font-black">대기 중...</span>
+              <div className="bg-[#5a6a7e]/60 rounded-full px-3 py-1 border-[3px] border-[#3a4556]/60">
+                <span className="text-white/70 font-black text-xs">대기 중...</span>
               </div>
             </div>
           ))}
         </div>
 
         {/* Chat Box */}
-        <div className="bg-amber-50 rounded-2xl p-4 border-4 border-gray-800 shadow-lg mb-6">
-          <div className="space-y-2 h-24 overflow-y-auto">
-            {chatMessages.map((msg, index) => (
-              <div key={index} className="text-sm">
-                <span className="font-black text-blue-600">{msg.player}:</span>{' '}
-                <span className="text-gray-700">{msg.message}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Bottom Section - Player Info & Controls */}
-        <div className="bg-amber-50 rounded-2xl p-4 border-4 border-gray-800 shadow-lg">
-          <div className="flex items-center justify-between">
-            {/* Current Player Info */}
-            <div className="flex items-center gap-4">
-              <div className="w-20 h-20 bg-sky-300 rounded-full border-4 border-white shadow-md flex items-center justify-center text-3xl">
-                {currentPlayer?.avatar || '👤'}
-              </div>
-              <div className="flex flex-col items-center">
-                <span className="font-black text-gray-700">{currentPlayer?.nickname || '나'}</span>
-                <div className="flex items-center gap-2 mt-1">
-                  <div className="flex items-center">
-                    <span className="text-2xl">💰</span>
-                    <span className="ml-1 text-sm">내 자본:</span>
-                  </div>
-                  <span className="font-black text-red-600">12,000</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Action Buttons */}
-            <div className="flex flex-col gap-2">
-              {currentPlayer?.isHost ? (
-                <Button
-                  onClick={onStartGame}
-                  disabled={players.length < 3 || !players.filter(p => !p.isHost).every(p => p.isReady)}
-                  className="h-14 px-8 bg-green-500 hover:bg-green-600 disabled:bg-gray-400 disabled:cursor-not-allowed rounded-2xl border-3 border-green-700 text-white font-black"
-                >
-                  시작
-                  <div className="text-xs">(호스트)</div>
-                </Button>
+        <GameCard className="mb-4">
+          <div className="space-y-2">
+            {/* Chat Messages */}
+            <div className="h-20 overflow-y-auto space-y-1 mb-2 scroll-smooth">
+              {chatMessages.length === 0 ? (
+                <p className="text-gray-400 text-sm italic text-center py-2">
+                  채팅 메시지가 없습니다
+                </p>
               ) : (
-                <Button
-                  onClick={onReady}
-                  className="h-14 px-8 bg-blue-500 hover:bg-blue-600 rounded-2xl border-3 border-blue-700 text-white font-black"
-                >
-                  준비
-                  <div className="text-xs">{currentPlayer?.isReady ? '준비 완료' : '준비 대기'}</div>
-                </Button>
+                <>
+                  {chatMessages.map((msg, index) => (
+                    <div key={index} className="text-sm">
+                      <span className="font-black text-blue-600">{msg.nickname}:</span>{' '}
+                      <span className="text-[#2a2a2a] font-semibold">{msg.message}</span>
+                    </div>
+                  ))}
+                  {/* 스크롤 대상 요소 */}
+                  <div ref={chatEndRef} />
+                </>
               )}
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  className="flex-1 h-12 bg-gray-600 hover:bg-gray-700 rounded-2xl border-3 border-gray-800 text-white font-black"
-                >
-                  초대하기
-                </Button>
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <Button
-                      variant="outline"
-                      className="flex-1 h-12 bg-red-500 hover:bg-red-600 rounded-2xl border-3 border-red-700 text-white font-black"
-                    >
-                      나가기
-                    </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>방 나가기</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        {currentPlayer?.isHost 
-                          ? '호스트가 나가면 방이 파괴됩니다. 정말 나가시겠습니까?'
-                          : '정말 방을 나가시겠습니까?'
-                        }
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>취소</AlertDialogCancel>
-                      <AlertDialogAction onClick={onLeaveRoom}>나가기</AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              </div>
+            </div>
+            
+            {/* Chat Input */}
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={chatInput}
+                onChange={(e) => setChatInput(e.target.value)}
+                onKeyPress={handleKeyPress}
+                placeholder="메시지를 입력하세요..."
+                maxLength={100}
+                className="flex-1 h-10 px-3 rounded-xl bg-[#D8C9B5] text-[#2a2a2a] font-semibold text-sm border-none shadow-[inset_0_2px_4px_rgba(0,0,0,0.2)] outline-none placeholder:text-[#6b5d4f]"
+              />
+              <button
+                onClick={handleSendMessage}
+                disabled={!chatInput.trim()}
+                className="w-10 h-10 bg-[#4A9FD8] rounded-xl flex items-center justify-center border-[3px] border-[#2C5F8D] shadow-[0_3px_0_#2C5F8D] hover:brightness-110 active:translate-y-0.5 active:shadow-[0_1px_0_#2C5F8D] transition-all disabled:bg-gray-400 disabled:border-gray-500 disabled:cursor-not-allowed disabled:shadow-none"
+              >
+                <Send className="w-4 h-4 text-white" />
+              </button>
             </div>
           </div>
-        </div>
+        </GameCard>
+
+        {/* Bottom Control Panel */}
+        <GameCard padding="sm">
+          <div className="flex flex-col gap-2">
+            {/* Start Game Button (Host) or Ready Button */}
+            {currentPlayer?.isHost ? (
+              <GameButton
+                variant="success"
+                size="md"
+                className="w-full"
+                onClick={onStartGame}
+                disabled={!canStart}
+              >
+                게임 시작
+              </GameButton>
+            ) : currentPlayer?.isReady ? (
+              <button
+                onClick={onReady}
+                className="w-full h-14 bg-[#ef4444] hover:brightness-110 rounded-2xl border-[3px] border-[#b91c1c] shadow-[0_5px_0_#b91c1c] text-white font-black text-xl flex items-center justify-center gap-2 active:translate-y-1 active:shadow-[0_2px_0_#b91c1c] transition-all"
+              >
+                <CheckCircle2 className="w-6 h-6" />
+                준비 취소
+              </button>
+            ) : (
+              <GameButton
+                variant="info"
+                size="md"
+                className="w-full"
+                onClick={onReady}
+              >
+                준비
+              </GameButton>
+            )}
+            
+            {/* Leave Button */}
+            <button
+              onClick={onLeaveRoom}
+              className="w-full h-12 bg-[#dc2626] hover:brightness-110 rounded-2xl border-[3px] border-[#991b1b] shadow-[0_4px_0_#991b1b] text-white font-black text-sm active:translate-y-1 active:shadow-[0_1px_0_#991b1b] transition-all"
+            >
+              나가기
+            </button>
+          </div>
+        </GameCard>
       </div>
     </div>
   );

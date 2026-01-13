@@ -155,9 +155,9 @@ class GameSocketService {
     }
   }
 
-  playCard(cardId: string) {
+  playCard(cardId: number) {
     if (this.socket) {
-      this.socket.emit('play_card', { cardId });
+      this.socket.emit('play_card', { card_id: cardId });
     }
   }
 
@@ -167,9 +167,28 @@ class GameSocketService {
     }
   }
 
+  sendChatMessage(message: string) {
+    if (this.socket) {
+      console.log('📤 Sending chat message:', message);
+      this.socket.emit('chat_message', { message });
+    }
+  }
+
   onRoomState(callback: (state: any) => void) {
     if (this.socket) {
       this.socket.on('room:state', callback);
+    }
+  }
+
+  onChatMessage(callback: (data: { playerId: string; nickname: string; message: string; timestamp: number }) => void) {
+    if (this.socket) {
+      this.socket.on('chat:message', callback);
+    }
+  }
+
+  offChatMessage(callback: (data: any) => void) {
+    if (this.socket) {
+      this.socket.off('chat:message', callback);
     }
   }
 
