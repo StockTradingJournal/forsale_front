@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
-import { Menu, Settings, Crown, CheckCircle2, Users, Share2, Send } from 'lucide-react';
+import { Menu, Settings, Crown, CheckCircle2, Users, Send } from 'lucide-react';
 import { GameButton } from './ui/game-button';
 import { GameIconButton } from './ui/game-icon-button';
 import { GameCard } from './ui/game-card';
@@ -135,11 +135,14 @@ export function LobbyScreen({
         <div className="grid grid-cols-3 gap-4 mb-6">
           {players.map((player, index) => {
             const avatarSrc = avatarImages[index % avatarImages.length];
+            const isMe = player.id === currentPlayerId;
             return (
               <div key={player.id} className="flex flex-col items-center">
                 <div className="relative mb-2">
                   {/* Avatar Circle */}
-                  <div className="w-24 h-24 bg-[#5FB3D1] rounded-full border-[5px] border-white shadow-lg flex items-center justify-center overflow-hidden">
+                  <div className={`w-24 h-24 bg-[#5FB3D1] rounded-full border-[5px] shadow-lg flex items-center justify-center overflow-hidden ${
+                    isMe ? 'border-yellow-400 ring-4 ring-yellow-300' : 'border-white'
+                  }`}>
                     <img 
                       src={avatarSrc} 
                       alt={player.nickname}
@@ -156,6 +159,15 @@ export function LobbyScreen({
                     </div>
                   )}
                   
+                  {/* "나" Badge for Current Player */}
+                  {isMe && (
+                    <div className="absolute -top-2 -right-2 z-10">
+                      <div className="bg-blue-500 rounded-full px-2 py-0.5 border-2 border-blue-600 shadow-lg">
+                        <span className="text-white font-black text-xs">나</span>
+                      </div>
+                    </div>
+                  )}
+                  
                   {/* Ready Check */}
                   {(player.isReady || player.isHost) && (
                     <div className="absolute -bottom-1 -right-1 z-10">
@@ -167,7 +179,9 @@ export function LobbyScreen({
                 </div>
                 
                 {/* Name Label */}
-                <div className="bg-[#3a4556] rounded-full px-4 py-1 border-[3px] border-[#1a2332] shadow-sm">
+                <div className={`rounded-full px-4 py-1 border-[3px] shadow-sm ${
+                  isMe ? 'bg-blue-500 border-blue-700' : 'bg-[#3a4556] border-[#1a2332]'
+                }`}>
                   <span className="text-white font-black text-xs">{player.nickname}</span>
                 </div>
               </div>
@@ -234,75 +248,44 @@ export function LobbyScreen({
 
         {/* Bottom Control Panel */}
         <GameCard padding="sm">
-          <div className="flex items-center gap-3">
-            {/* Current Player Avatar */}
-            <div className="flex flex-col items-center gap-1">
-              <div className="w-20 h-20 bg-[#5FB3D1] rounded-full border-[5px] border-white shadow-md flex items-center justify-center overflow-hidden">
-                <img 
-                  src={p1Avatar} 
-                  alt="My Avatar"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <span className="font-black text-[#2a2a2a] text-sm">나</span>
-              <div className="flex items-center gap-1 mt-1">
-                <span className="text-lg">🏠</span>
-                <span className="text-lg">💰</span>
-              </div>
-              <div className="flex items-center gap-1">
-                <span className="text-xs font-bold text-[#2a2a2a]">내 자본:</span>
-                <span className="text-sm font-black text-red-600">12,000</span>
-              </div>
-            </div>
-
-            {/* Action Buttons */}
-            <div className="flex-1 flex flex-col gap-2">
-              {/* Start Game Button (Host) or Ready Button */}
-              {currentPlayer?.isHost ? (
-                <GameButton
-                  variant="success"
-                  size="md"
-                  className="w-full"
-                  onClick={onStartGame}
-                  disabled={!canStart}
-                >
-                  게임 시작
-                </GameButton>
-              ) : currentPlayer?.isReady ? (
-                <button
-                  onClick={onReady}
-                  className="w-full h-14 bg-[#ef4444] hover:brightness-110 rounded-2xl border-[3px] border-[#b91c1c] shadow-[0_5px_0_#b91c1c] text-white font-black text-xl flex items-center justify-center gap-2 active:translate-y-1 active:shadow-[0_2px_0_#b91c1c] transition-all"
-                >
-                  <CheckCircle2 className="w-6 h-6" />
-                  준비 취소
-                </button>
-              ) : (
-                <GameButton
-                  variant="info"
-                  size="md"
-                  className="w-full"
-                  onClick={onReady}
-                >
-                  준비
-                </GameButton>
-              )}
-              
-              {/* Bottom Buttons Row */}
-              <div className="flex gap-2">
-                <button
-                  className="flex-1 h-12 bg-[#2196F3] hover:brightness-110 rounded-2xl border-[3px] border-[#0D47A1] shadow-[0_4px_0_#0D47A1] text-white font-black text-sm flex items-center justify-center gap-1 active:translate-y-1 active:shadow-[0_1px_0_#0D47A1] transition-all"
-                >
-                  <Share2 className="w-4 h-4" />
-                  초대하기
-                </button>
-                <button
-                  onClick={onLeaveRoom}
-                  className="flex-1 h-12 bg-[#dc2626] hover:brightness-110 rounded-2xl border-[3px] border-[#991b1b] shadow-[0_4px_0_#991b1b] text-white font-black text-sm active:translate-y-1 active:shadow-[0_1px_0_#991b1b] transition-all"
-                >
-                  나가기
-                </button>
-              </div>
-            </div>
+          <div className="flex flex-col gap-2">
+            {/* Start Game Button (Host) or Ready Button */}
+            {currentPlayer?.isHost ? (
+              <GameButton
+                variant="success"
+                size="md"
+                className="w-full"
+                onClick={onStartGame}
+                disabled={!canStart}
+              >
+                게임 시작
+              </GameButton>
+            ) : currentPlayer?.isReady ? (
+              <button
+                onClick={onReady}
+                className="w-full h-14 bg-[#ef4444] hover:brightness-110 rounded-2xl border-[3px] border-[#b91c1c] shadow-[0_5px_0_#b91c1c] text-white font-black text-xl flex items-center justify-center gap-2 active:translate-y-1 active:shadow-[0_2px_0_#b91c1c] transition-all"
+              >
+                <CheckCircle2 className="w-6 h-6" />
+                준비 취소
+              </button>
+            ) : (
+              <GameButton
+                variant="info"
+                size="md"
+                className="w-full"
+                onClick={onReady}
+              >
+                준비
+              </GameButton>
+            )}
+            
+            {/* Leave Button */}
+            <button
+              onClick={onLeaveRoom}
+              className="w-full h-12 bg-[#dc2626] hover:brightness-110 rounded-2xl border-[3px] border-[#991b1b] shadow-[0_4px_0_#991b1b] text-white font-black text-sm active:translate-y-1 active:shadow-[0_1px_0_#991b1b] transition-all"
+            >
+              나가기
+            </button>
           </div>
         </GameCard>
       </div>

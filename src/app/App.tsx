@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { HomeScreen } from './components/HomeScreen';
 import { LobbyScreen } from './components/LobbyScreen';
-import { GameScreen } from './components/GameScreen';
+import { GameContainer } from './components/GameContainer';
 import { gameSocket } from '../lib/gameSocket';
 
 type Screen = 'home' | 'lobby' | 'game';
@@ -71,16 +71,6 @@ export default function App() {
     };
   }, []);
 
-  // Mock data for game screen
-  const propertyCards: PropertyCard[] = [
-    { id: 1, value: 3, name: 'shack', icon: '🏚️', color: 'bg-amber-200' },
-    { id: 2, value: 8, name: 'tent', icon: '⛺', color: 'bg-amber-200' },
-    { id: 3, value: 12, name: 'apartment', icon: '🏢', color: 'bg-blue-200' },
-    { id: 4, value: 15, name: 'house', icon: '🏠', color: 'bg-red-200' },
-    { id: 5, value: 22, name: 'mansion', icon: '🏛️', color: 'bg-purple-200' },
-    { id: 6, value: 30, name: 'space station', icon: '🛰️', color: 'bg-gray-700' }
-  ];
-
   const handleCreateRoom = async (nickname: string) => {
     console.log('🔄 방 생성 시도:', { nickname });
     
@@ -140,6 +130,10 @@ export default function App() {
     gameSocket.passTurn();
   };
 
+  const handlePlayCard = (cardId: number) => {
+    gameSocket.playCard(cardId);
+  };
+
   const handleLeaveRoom = () => {
     gameSocket.leaveRoom();
     setCurrentScreen('home');
@@ -169,22 +163,12 @@ export default function App() {
       )}
       
       {currentScreen === 'game' && gameState && (
-        <GameScreen 
-          players={players?.map(p => ({ ...p, avatar: '👤' })) || []}
+        <GameContainer
+          gameState={gameState}
           currentPlayerId={currentPlayerId}
-          propertyCards={gameState.currentProperties?.map((value: number) => ({
-            id: value,
-            value,
-            name: 'Property',
-            icon: '🏠',
-            color: 'bg-blue-500'
-          })) || []}
-          currentBid={gameState.currentBid || 0}
-          currentBidder={gameState.currentHighBidder ? players.find(p => p.id === gameState.currentHighBidder)?.nickname || 'Unknown' : 'None'}
-          roundNumber={gameState.roundNumber || 1}
-          timeRemaining="02:30"
           onBid={handleBid}
           onPass={handlePass}
+          onPlayCard={handlePlayCard}
         />
       )}
     </div>

@@ -5,8 +5,7 @@ export interface SocketEmits {
   'game:start': () => void;
   'place_bid': (data: { amount: number }) => void;
   'pass_turn': () => void;
-  'p1:chooseProperty': (data: { propertyCardId: string }) => void;
-  'p2:submitProperty': (data: { propertyCardId: string }) => void;
+  'play_card': (data: { card_id: number }) => void;
 }
 
 export interface GameState {
@@ -20,6 +19,9 @@ export interface GameState {
   currentHighBidder: string | null;
   currentTurn: string | null;
   roundNumber: number;
+  phase2RoundNumber: number;
+  phase2Selections: Record<string, number>;
+  allPlayersSelected: boolean;
 }
 
 export interface Player {
@@ -30,8 +32,13 @@ export interface Player {
   isHost: boolean;
   coins: number;
   propertyCount: number;
+  properties: number[];
   chequeCount: number;
+  cheques: number[];
+  totalChequeValue: number;
   currentBid: number;
   hasPassed: boolean;
   isCurrentTurn: boolean;
+  selectedProperty: number | null;
+  hasSelected: boolean;
 }

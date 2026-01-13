@@ -24,6 +24,9 @@ interface Player {
   isHost: boolean;
   hasPassed?: boolean;
   isCurrentTurn?: boolean;
+  coins: number;
+  currentBid: number;
+  properties: number[];
 }
 
 interface PropertyCard {
@@ -66,7 +69,21 @@ export function GameScreen({
   const [sliderValue, setSliderValue] = useState(1000);
   const [timeProgress, setTimeProgress] = useState(100);
   const [scale, setScale] = useState(1);
-  const myCapital = 12000;
+  const [isHovered, setIsHovered] = useState(false);
+  
+  // Find current player index for avatar
+  const currentPlayerIndex = players.findIndex(p => p.id === currentPlayerId);
+  const currentPlayer = players.find(p => p.id === currentPlayerId);
+  const myAvatar = currentPlayerIndex >= 0 ? avatarImages[currentPlayerIndex % avatarImages.length] : p1Avatar;
+  const myProperties = currentPlayer?.properties || [];
+  const myCapital = currentPlayer?.coins || 12000;
+  const myCurrentBid = currentPlayer?.currentBid || 0;
+  
+  // Find current highest bidder's avatar
+  const highestBidderPlayer = players.find(p => p.nickname === currentBidder);
+  const highestBidderIndex = highestBidderPlayer ? players.findIndex(p => p.id === highestBidderPlayer.id) : -1;
+  const highestBidderAvatar = highestBidderIndex >= 0 ? avatarImages[highestBidderIndex % avatarImages.length] : p3Avatar;
+  
   const minBid = Math.max(currentBid + 1000, 1000);
 
   useEffect(() => {
@@ -286,7 +303,7 @@ export function GameScreen({
                   {currentBid > 0 && currentBidder && currentBidder !== 'None' ? (
                     <div className="flex items-center gap-1.5 bg-white/60 rounded-full px-3 py-1.5 border-3 border-white shadow-lg">
                       <div className="w-8 h-8 rounded-full border-[3px] border-white bg-white flex items-center justify-center overflow-hidden shadow-md">
-                        <img src={p3Avatar} alt="bidder" className="w-full h-full object-cover" />
+                        <img src={highestBidderAvatar} alt="bidder" className="w-full h-full object-cover" />
                       </div>
                       <span className="text-[#8B4513] font-black text-sm">{currentBidder}'s</span>
                     </div>
@@ -299,6 +316,56 @@ export function GameScreen({
               </div>
             </div>
 
+            {/* Property Cards Stack - Right Side */}
+            {myProperties.length > 0 && (
+              <div className="absolute right-4 bottom-32 z-10">
+                <div
+                  className="relative transition-transform duration-300 ease-in-out"
+                  style={{
+                    transform: isHovered ? 'scale(1.08)' : 'scale(1)',
+                  }}
+                  onMouseEnter={() => setIsHovered(true)}
+                  onMouseLeave={() => setIsHovered(false)}
+                >
+                  {myProperties.map((propertyValue, index) => {
+                    const offsetY = isHovered ? index * -50 : index * -12;
+                    return (
+                      <div
+                        key={propertyValue}
+                        className="absolute transition-all duration-300 ease-in-out"
+                        style={{
+                          transform: `translateY(${offsetY}px)`,
+                          zIndex: index,
+                          bottom: 0,
+                          right: 0,
+                        }}
+                      >
+                        <div className="relative w-16 h-24 bg-white rounded-lg shadow-xl border-2 border-gray-300 overflow-hidden">
+                          <img
+                            src={propertyImages[propertyValue]}
+                            alt={`Property ${propertyValue}`}
+                            className="w-full h-full object-cover"
+                          />
+                          <div className="absolute top-1 left-1 bg-white/90 rounded px-1.5 py-0.5 shadow-sm">
+                            <span className="text-xs font-black text-blue-600">
+                              {propertyValue}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {/* Placeholder for stack height */}
+                  <div 
+                    className="w-16 h-24 opacity-0"
+                    style={{
+                      marginBottom: isHovered ? `${(myProperties.length - 1) * 50}px` : `${(myProperties.length - 1) * 12}px`,
+                    }}
+                  />
+                </div>
+              </div>
+            )}
+
             {/* Control Panel */}
             <div className="relative z-0 px-2">
               <div className="absolute inset-0 bg-black/30 rounded-3xl translate-y-2 blur-md" />
@@ -309,7 +376,7 @@ export function GameScreen({
                     <div className="relative">
                       <div className="absolute inset-0 bg-black/30 rounded-full translate-y-1 blur-sm" />
                       <div className="relative w-14 h-14 bg-white rounded-full border-[4px] border-white shadow-lg flex items-center justify-center overflow-hidden">
-                        <img src={p1Avatar} alt="My Avatar" className="w-full h-full object-cover" />
+                        <img src={myAvatar} alt="My Avatar" className="w-full h-full object-cover" />
                       </div>
                     </div>
                     <span className="text-[#2a2a2a] font-black text-xs">나</span>
@@ -320,6 +387,11 @@ export function GameScreen({
                     <div className="text-center">
                       <div className="text-[9px] font-bold text-[#666]">내 자본:</div>
                       <div className="text-xs font-black text-red-600">{myCapital.toLocaleString()}</div>
+                      {myCurrentBid > 0 && (
+                        <div className="text-[9px] font-bold text-blue-600 mt-0.5">
+                          입찰: {myCurrentBid.toLocaleString()}
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -377,7 +449,7 @@ export function GameScreen({
                     >
                       <div className="text-white font-black text-lg leading-none">PASS</div>
                       <div className="text-white/90 font-bold text-[9px] mt-0.5">
-                        (포기, 패널티 {Math.min(currentBid, myCapital).toLocaleString()})
+                        (포기, 패널티 {(myCurrentBid - Math.floor(myCurrentBid / 2 / 1000) * 1000).toLocaleString()})
                       </div>
                     </button>
                   </div>

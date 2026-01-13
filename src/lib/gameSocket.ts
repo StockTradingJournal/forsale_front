@@ -155,9 +155,9 @@ class GameSocketService {
     }
   }
 
-  playCard(cardId: string) {
+  playCard(cardId: number) {
     if (this.socket) {
-      this.socket.emit('play_card', { cardId });
+      this.socket.emit('play_card', { card_id: cardId });
     }
   }
 
